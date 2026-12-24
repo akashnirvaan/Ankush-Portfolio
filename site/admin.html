@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Portfolio admin · Ankush Dev</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f3f5ec;color:#151a10;font:16px/1.45 system-ui,sans-serif}
+header{background:#10120f;color:#f3f5ec}
+header>div,main{margin:auto;max-width:1150px;padding:22px 5vw}
+header>div,.bar,.row,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header strong{font-size:20px;letter-spacing:-1px}
+strong span,header a{color:#c6fa41}
+header a{font-size:14px}
+h1,h2{letter-spacing:-.055em;line-height:1.08;margin:0 0 18px}
+h1{font-size:clamp(34px,4vw,48px)}
+p{color:#56624e}
+form,.list{background:white;border:1px solid #d7deca;padding:clamp(18px,3vw,32px);border-radius:16px}
+#login{max-width:470px;margin:10vh auto 0}
+label{display:block;font-weight:650;margin:15px 0;font-size:14px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{display:block;font-weight:400;border:1px solid #b8c1af;border-radius:8px;background:white;margin-top:6px;padding:12px;width:100%;font-size:16px}
+input[type=checkbox]{display:inline;width:auto;accent-color:#273f0b;margin-right:7px}
+textarea{resize:vertical}
+button{padding:10px 15px;border-radius:24px;cursor:pointer;border:1px solid #c2cbb9;background:none;font-size:14px;font-weight:650}
+button:hover{border-color:#161912}
+button.primary{background:#c6fa41;border:none;padding:13px 21px}
+button:disabled{opacity:.5;cursor:wait}
+#panel{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:22px}
+#edit,.list,.row div{min-width:0}
+.row{padding:15px 0;border-bottom:1px solid #d8dfce;overflow-wrap:anywhere}
+.row:last-child{border-bottom:none}
+small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
+#message{position:sticky;top:6px;z-index:1;border-radius:8px;background:#d8f9a6;color:#25320f;padding:14px;margin:12px 0}
+#message:empty{display:none}
+#message.bad{background:#ffe3dc;color:#902f17}
+#remove{color:#a63525}
+.tools{justify-content:flex-start;flex-wrap:wrap}
+.bar{margin:17px 0}
+@media(max-width:750px){#panel{grid-template-columns:100%}header strong{font-size:16px}main{padding-top:10px}}
+</style>
+</head>
+<body>
+<header><div><strong><span>AD</span> &nbsp; Ankush Dev</strong><a href="/" target="_blank" rel="noopener">View portfolio ↗</a></div></header>
+<main>
+<div id="message" role="status"></div>
+<form id="login">
+<h1>Portfolio admin</h1>
+<p>Sign in to publish links and manage your work.</p>
+<label>Admin key<input id="key" type="password" required maxlength="256" autocomplete="current-password"></label>
+<button class="primary">Sign in →</button>
+</form>
+<div id="toolbar" class="bar" hidden><h1>Portfolio</h1><button id="logout">Sign out</button></div>
+<div id="panel" hidden>
+<form id="edit">
+<h2 id="heading">Add a project</h2>
+<label>Project link<input id="url" required maxlength="2048" placeholder="https://" spellcheck="false" autocapitalize="off"></label>
+<small>For Google Drive videos, paste the file’s sharing link and leave Detect automatically selected. Viewers need access to the file. YouTube, Shorts and Vimeo also support inline playback.</small>
+<label>Display as<select id="mode"><option value="auto">Detect automatically</option><option value="video">Direct video</option><option value="image">Image or Drive image</option><option value="link">External link</option></select></label>
+<label>Title<input id="title" maxlength="100" placeholder="Optional · defaults to the website name"></label>
+<label>Category<input id="tag" maxlength="60" placeholder="Example · PRODUCT FILM"></label>
+<label>Cover image link<input id="poster" maxlength="2048" placeholder="Optional · https://…" spellcheck="false" autocapitalize="off"><small>For direct videos and external links.</small></label>
+<label>Description<textarea id="description" rows="3" maxlength="500"></textarea></label>
+<label><input type="checkbox" id="hide">Hide from the portfolio</label>
+<div class="tools"><button class="primary" id="save">Publish</button><button id="cancel" type="button" hidden>Cancel</button><button id="remove" type="button" hidden>Remove</button></div>
+</form>
+<section class="list"><h2 id="total">Projects</h2><div id="rows"></div></section>
+</div>
+</main>
+<script src="/admin.js"></script>
+</body>
+</html>

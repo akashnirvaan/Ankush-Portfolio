@@ -61,7 +61,8 @@ small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
 <form id="login">
 <h1>Portfolio admin</h1>
 <p>Sign in to publish links and manage your work.</p>
-<label>Admin key<input id="key" type="password" required maxlength="256" autocomplete="current-password"></label>
+<label>Username<input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required></label>
+<label>Password<input id="key" type="password" required maxlength="256" autocomplete="current-password"></label>
 <button class="primary">Sign in →</button>
 </form>
 <div id="toolbar" class="bar" hidden><h1>Portfolio</h1><a href="/?view=desktop">Desktop view</a><button id="logout">Sign out</button></div>
@@ -102,6 +103,6 @@ small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
 <section class="list"><h2 id="total">Projects</h2><div id="rows"></div></section>
 </div>
 </main>
-<script src="/admin.js?v=2"></script>
+<script src="/admin.js?v=3"></script>
 </body>
 </html>

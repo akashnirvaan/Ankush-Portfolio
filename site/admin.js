@@ -75,7 +75,7 @@ async function request(method,payload) {
   if(savingHero){notice();el('heroStatus').textContent='Saving…'}else notice('Connecting…');
   document.querySelectorAll('button,input,textarea,select').forEach(b=>b.disabled=true);
   try {
-    const res=await fetch('/api/projects',{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+    const res=await fetch('/api/projects',{method,headers:{'X-Portfolio-Login':key,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
     if(!res.headers.get('content-type')?.includes('application/json')) throw new Error('The portfolio API is missing. Deploy the complete site folder on Cloudflare Pages.');
     const data=await res.json();
     if(res.status===401) signOut();
@@ -95,7 +95,7 @@ async function request(method,payload) {
   } catch(e) {if(savingHero)el('heroStatus').textContent='Could not save. Your edits are still here.';notice(e.message||'Check the connection and sign in again.',true)}
   finally {busy=false;document.querySelectorAll('button,input,textarea,select').forEach(b=>b.disabled=false)}
 }
-el('login').onsubmit=e=>{e.preventDefault();key=el('key').value.trim();request('POST',{})};
+el('login').onsubmit=e=>{e.preventDefault();key=btoa(Array.from(new TextEncoder().encode(JSON.stringify([el('username').value.trim(),el('key').value])),b=>String.fromCharCode(b)).join(''));request('POST',{})};
 el('logout').onclick=signOut;
 el('cancel').onclick=()=>{notice();edit()};
 el('url').onchange=()=>{

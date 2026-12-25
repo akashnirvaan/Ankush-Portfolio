@@ -1,4 +1,4 @@
-// Cloudflare Pages advanced mode. Bind DB to D1, and set an encrypted ADMIN_KEY.
+// Cloudflare Pages advanced mode. Bind DB to D1, and set ADMIN_USERNAME (default ankush) and encrypted ADMIN_KEY (password).
 const originals = [
   {
     "id": "base-1",
@@ -202,11 +202,22 @@ function identify(url,mode) {
   if(mode==='image'||mode==='video') return {kind:mode};
   return {kind:/\.(mp4|webm|m4v)$/i.test(u.pathname)?'video':/\.(jpe?g|png|webp|gif|avif)$/i.test(u.pathname)?'image':'link'};
 }
-async function allowed(request,env) {
-  const token=request.headers.get('Authorization')||'';
-  if(!token.startsWith('Bearer ') || token.length>263) return false;
-  const hash=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
-  return crypto.subtle.timingSafeEqual(await hash(token.slice(7)),await hash(env.ADMIN_KEY));
+function credentials(request){
+  try{
+    const raw=request.headers.get('X-Portfolio-Login');
+    if(!raw||raw.length>4096)return null;
+    const pair=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))));
+    if(Array.isArray(pair)&&pair.length===2&&pair.every(s=>typeof s==='string')&&pair[0].trim()&&pair[0].length<=64&&pair[1].length>=12&&pair[1].length<=256)return pair;
+  }catch{}
+  return null;
+}
+const encodeText=s=>new TextEncoder().encode(s);
+const digestText=s=>crypto.subtle.digest('SHA-256',encodeText(s));
+async function allowed(request,env){
+  const pair=credentials(request);
+  if(!pair)return false;
+  const expected=[env.ADMIN_USERNAME||'ankush',env.ADMIN_KEY];
+  return crypto.subtle.timingSafeEqual(await digestText(JSON.stringify(pair)),await digestText(JSON.stringify(expected)));
 }
 const table='CREATE TABLE IF NOT EXISTS portfolio_v1 (id TEXT PRIMARY KEY, content TEXT NOT NULL, media TEXT UNIQUE NOT NULL)';
 const heroTable='CREATE TABLE IF NOT EXISTS portfolio_hero (id INTEGER PRIMARY KEY, content TEXT NOT NULL)';
@@ -241,7 +252,7 @@ async function api(request,env) {
   }
   if(!['POST','PUT','DELETE'].includes(method)) return error('Unsupported request.',405);
   if(!/^[A-Za-z0-9_-]{32,256}$/.test(env.ADMIN_KEY||'')) return error('Set the ADMIN_KEY secret to 32–256 random letters, numbers, dashes or underscores, then redeploy.',503);
-  if(!await allowed(request,env)) return error('Incorrect admin key.',401);
+  if(!await allowed(request,env)) return error('Incorrect username or password.',401);
   await env.DB.prepare(table).run();
   if(method==='POST') return list(env.DB,true);
   if(!request.headers.get('Content-Type')?.startsWith('application/json')) return error('Expected JSON.',415);

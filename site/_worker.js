@@ -209,7 +209,15 @@ async function allowed(request,env) {
   return crypto.subtle.timingSafeEqual(await hash(token.slice(7)),await hash(env.ADMIN_KEY));
 }
 const table='CREATE TABLE IF NOT EXISTS portfolio_v1 (id TEXT PRIMARY KEY, content TEXT NOT NULL, media TEXT UNIQUE NOT NULL)';
+const heroTable='CREATE TABLE IF NOT EXISTS portfolio_hero (id INTEGER PRIMARY KEY, content TEXT NOT NULL)';
+async function readHero(db){
+  try {
+    const row=await db.prepare('SELECT content FROM portfolio_hero WHERE id=1').first();
+    return row ? JSON.parse(row.content) : null;
+  } catch(e){if(/no such table/i.test(e.message))return null;throw e}
+}
 async function list(db,admin) {
+  const hero=await readHero(db);
   const {results}=await db.prepare('SELECT content FROM portfolio_v1 ORDER BY rowid DESC').all();
   const items=results.map(r=>{
     const p=JSON.parse(r.content);
@@ -220,16 +228,16 @@ async function list(db,admin) {
     }
     return p;
   });
-  if(!admin) return json({items:items.filter(p=>!p.hidden||p.id.startsWith('base-')).map(p=>p.hidden?{id:p.id,hidden:true}:p)});
+  if(!admin) return json({hero,items:items.filter(p=>!p.hidden||p.id.startsWith('base-')).map(p=>p.hidden?{id:p.id,hidden:true}:p)});
   const effective=originals.map(p=>items.find(q=>q.id===p.id)||p);
-  return json({items:[...items.filter(p=>!p.id.startsWith('base-')),...effective]});
+  return json({hero,items:[...items.filter(p=>!p.id.startsWith('base-')),...effective]});
 }
 async function api(request,env) {
   const method=request.method;
   if(!env.DB) return error('Connect a D1 database named DB, then redeploy.',503);
   if(method==='GET') {
     try {return await list(env.DB,false)}
-    catch(e) {if(/no such table/i.test(e.message)) return json({items:[]}); throw e}
+    catch(e) {if(/no such table/i.test(e.message)) return json({hero:null,items:[]}); throw e}
   }
   if(!['POST','PUT','DELETE'].includes(method)) return error('Unsupported request.',405);
   if(!/^[A-Za-z0-9_-]{32,256}$/.test(env.ADMIN_KEY||'')) return error('Set the ADMIN_KEY secret to 32–256 random letters, numbers, dashes or underscores, then redeploy.',503);
@@ -242,6 +250,17 @@ async function api(request,env) {
   let p;
   try {p=JSON.parse(raw)} catch {return error('Invalid data.')}
   if(!p || typeof p!=='object') return error('Missing project.');
+  if(p.section==='hero' && method==='PUT'){
+    const hero={};
+    for(const [field,max] of Object.entries({headline:100,accent:100,subtext:600,mobile:600})){
+      if(typeof p[field]!=='string'||p[field].length>max)return error('Please check the hero text lengths.');
+      hero[field]=p[field].trim();
+    }
+    if(!hero.headline||!hero.subtext)return error('Main text and subtext are required.');
+    await env.DB.prepare(heroTable).run();
+    await env.DB.prepare('INSERT INTO portfolio_hero(id,content) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET content=excluded.content').bind(JSON.stringify(hero)).run();
+    return json({hero});
+  }
   const id=p.id||crypto.randomUUID();
   if(typeof id!=='string'||!validID.test(id)) return error('Invalid ID.');
   if(method==='DELETE') {

@@ -230,6 +230,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .clip-sound:focus-visible,.clip-sound.audible:hover {opacity:1;transition-delay:0s}
   @media(hover:none){.clip-sound.audible:hover:not(:focus-visible){opacity:0;transition-delay:1s}}
 
+header .hero-grid>div{min-width:0}
+header h1,header .lede {overflow-wrap:anywhere}
+header h1.custom .accent,header h1.custom,header .lede.custom{white-space:pre-line}
 </style>
 </head>
 <body>
@@ -567,7 +570,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(location.protocol.startsWith('http')) {
         const res=await fetch('/api/projects',{cache:'no-store',signal:AbortSignal.timeout(15000)});
         if(res.ok && res.headers.get('content-type')?.includes('application/json')) {
-          const {items}=await res.json(), edits=new Map(items.map(p=>[p.id,p]));
+          const {items,hero}=await res.json(), edits=new Map(items.map(p=>[p.id,p]));
+          if(hero){
+            const title=document.querySelector('header h1'), intro=document.querySelector('header .lede');
+            if(title.querySelector('.small').textContent!==hero.headline){
+              title.querySelector('.small').textContent=hero.headline;
+              title.querySelector('.wide').textContent=hero.headline;
+              title.classList.add('custom');
+            }
+            const highlight=title.querySelector('.accent');
+            if(highlight.textContent!==hero.accent){
+              title.classList.add('custom');
+              highlight.textContent=hero.accent;
+              if(!hero.accent){highlight.previousElementSibling.remove();highlight.remove()}
+            }
+            intro.classList.add('custom');
+            intro.querySelector('.small').textContent=hero.mobile||hero.subtext;
+            intro.querySelector('.wide').textContent=hero.subtext;
+          }
           for(const c of base) {
             const p=edits.get(c.dataset.id);
             if(p && c.querySelector(".clip-frame")) {const i=clips.findIndex(t=>c.contains(t.wrap)); if(i>=0){const [item]=clips.splice(i,1);observer.unobserve(item.wrap);stopClip(item);if(active===item)active=null;}}

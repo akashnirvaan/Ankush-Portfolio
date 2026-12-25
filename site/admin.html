@@ -41,6 +41,17 @@ small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
 .tools{justify-content:flex-start;flex-wrap:wrap}
 .bar{margin:17px 0}
 @media(max-width:750px){#panel{grid-template-columns:100%}header strong{font-size:16px}main{padding-top:10px}}
+#heroBox{margin:0 0 1.4rem;border-radius:16px;background:white;border:1px solid #d7deca;overflow:hidden}
+#heroBox summary{padding:1.25rem;cursor:pointer;font-size:1.15rem;font-weight:700}
+#heroForm{border:0;border-radius:0;padding-top:0}
+.heroLayout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+#sample{background:#10120f;color:white;padding:24px;border-radius:12px;overflow-wrap:anywhere;white-space:pre-line}
+#sample strong{font-size:clamp(26px,3vw,36px);line-height:1.08;letter-spacing:-.055em;display:block}
+#sampleAccent{color:#c6fa41}
+#sample p{color:#d2d6ca;margin-bottom:0}
+.heroLayout>div{min-width:0}
+#heroStatus{margin:10px 0 0}
+@media(max-width:750px){.heroLayout{grid-template-columns:100%;gap:8px}}
 </style>
 </head>
 <body>
@@ -54,6 +65,27 @@ small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
 <button class="primary">Sign in →</button>
 </form>
 <div id="toolbar" class="bar" hidden><h1>Portfolio</h1><button id="logout">Sign out</button></div>
+<details id="heroBox" hidden>
+<summary>Hero section</summary>
+<form id="heroForm">
+<div class="heroLayout">
+<div>
+<label>Main text<textarea id="headline" rows="2" maxlength="100" required></textarea></label>
+<label>Highlighted line (optional)<textarea id="accent" rows="2" maxlength="100"></textarea></label>
+<label>Subtext<textarea id="subtext" rows="4" maxlength="600" required></textarea></label>
+<label><input type="checkbox" id="separate">Use different subtext on mobile</label>
+<label id="mobileLabel">Mobile subtext<textarea id="mobile" rows="4" maxlength="600"></textarea></label>
+</div>
+<div>
+<label>Preview<select id="sampleDevice"><option>Desktop</option><option>Mobile</option></select></label>
+<div id="sample"><strong id="sampleTitle"></strong><strong id="sampleAccent"></strong><p id="sampleText"></p></div>
+<small>Check the wording here. Line breaks depend on screen width.</small>
+</div>
+</div>
+<div class="tools"><button class="primary">Save hero</button><button type="button" id="undoHero">Undo edits</button><button type="button" id="defaults">Load original text</button></div>
+<p id="heroStatus" role="status"></p>
+</form>
+</details>
 <div id="panel" hidden>
 <form id="edit">
 <h2 id="heading">Add a project</h2>
@@ -65,11 +97,11 @@ small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
 <label>Cover image link<input id="poster" maxlength="2048" placeholder="Optional · https://…" spellcheck="false" autocapitalize="off"><small>For direct videos and external links.</small></label>
 <label>Description<textarea id="description" rows="3" maxlength="500"></textarea></label>
 <label><input type="checkbox" id="hide">Hide from the portfolio</label>
-<div class="tools"><button class="primary" id="save">Publish</button><button id="cancel" type="button" hidden>Cancel</button><button id="remove" type="button" hidden>Remove</button></div>
+<div class="tools"><button class="primary" id="save">Publish</button><button id="cancel" type="button" hidden>Cancel</button><button id="restoreBase" type="button" hidden>Restore original</button><button id="remove" type="button" hidden>Remove</button></div>
 </form>
 <section class="list"><h2 id="total">Projects</h2><div id="rows"></div></section>
 </div>
 </main>
-<script src="/admin.js"></script>
+<script src="/admin.js?v=2"></script>
 </body>
 </html>

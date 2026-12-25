@@ -161,7 +161,7 @@ const originals = [
     "original": true
   }
 ];
-const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+const headers={"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()", "Strict-Transport-Security": "max-age=31536000", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"};
 const json=(data,status=200)=>Response.json(data,{status,headers});
 const error=(message,status=400)=>json({error:message},status);
 const validID=/^(base-([1-9]|1[0-6])|[0-9a-f-]{36})$/;
@@ -243,6 +243,79 @@ async function list(db,admin) {
   const effective=originals.map(p=>items.find(q=>q.id===p.id)||p);
   return json({hero,items:[...items.filter(p=>!p.id.startsWith('base-')),...effective]});
 }
+// Reserve attempts atomically before checking credentials, including concurrent requests.
+const securitySchema=[
+ 'CREATE TABLE IF NOT EXISTS login_limits(bucket TEXT PRIMARY KEY,until_ms INTEGER,hits INTEGER)',
+ 'CREATE TABLE IF NOT EXISTS login_sessions(token_hash TEXT PRIMARY KEY,until_ms INTEGER)'
+];
+async function throttle(request,db){
+  const now=Date.now(),until=now+900000;
+  const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+  const bucket=hexBytes(await digestText(ip));
+  await db.batch([...securitySchema.map(sql=>db.prepare(sql)),
+    db.prepare('DELETE FROM login_limits WHERE until_ms<=?').bind(now),
+    db.prepare('DELETE FROM login_sessions WHERE until_ms<=?').bind(now)]);
+  for(const [id,max] of [[bucket,5],['account',25]]){
+    const row=await db.prepare('INSERT INTO login_limits VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits').bind(id,until,max).first();
+    if(!row){
+      const limit=await db.prepare('SELECT until_ms FROM login_limits WHERE bucket=?').bind(id).first();
+      const seconds=Math.max(1,Math.ceil(((limit?.until_ms||until)-now)/1000));
+      return Response.json({error:'Too many attempts. Try again in '+Math.ceil(seconds/60)+' min.'},{status:429,headers:{...headers,'Retry-After':String(seconds)}});
+    }
+  }
+  return bucket;
+}
+async function protect(request,env){
+  const db=env.DB;
+  const origin=request.headers.get('Origin');
+  if((origin&&origin!==new URL(request.url).origin)||request.headers.get('Sec-Fetch-Site')==='cross-site')
+    return error('Invalid origin.',403);
+  if(request.method==='POST'){
+    if(!request.headers.has('X-Portfolio-Login'))return error('Sign in required.',401);
+    const bucket=await throttle(request,db);
+    if(typeof bucket!=='string')return bucket;
+    const denied=await authenticate(request,db,env);
+    if(denied && !denied.ok)return denied;
+    await db.prepare('DELETE FROM login_limits WHERE bucket=?').bind(bucket).run();
+    if(denied)return denied; // Initial setup requires a fresh sign-in.
+    const token=hexBytes(crypto.getRandomValues(new Uint8Array(32)));
+    const hash=hexBytes(await digestText(token));
+    await db.prepare(table).run();
+    const data=await (await list(db,true)).json();
+    await db.prepare('INSERT INTO login_sessions VALUES(?,?)').bind(hash,Date.now()+1800000).run();
+    return json({...data,token});
+  }
+  const token=request.headers.get('X-Portfolio-Session')||'';
+  if(!/^[a-f0-9]{64}$/.test(token))return error('Sign in required.',401);
+  const hash=hexBytes(await digestText(token));
+  if(request.method==='DELETE'&&request.headers.get('X-Sign-Out')==='1'){
+    await db.prepare('DELETE FROM login_sessions WHERE token_hash=?').bind(hash).run();
+    return json({ok:true});
+  }
+  if(!await db.prepare('SELECT 1 FROM login_sessions WHERE token_hash=? AND until_ms>?').bind(hash,Date.now()).first())
+    return error('Session expired. Sign in again.',401);
+  return null;
+}
+async function readPayload(request){
+  if(Number(request.headers.get('Content-Length'))>48000)return null;
+  const reader=request.body?.getReader();
+  if(!reader)return '';
+  let n=0,raw='';
+  const decoder=new TextDecoder();
+  for(;;){
+    const {done,value}=await reader.read();
+    if(done)return raw+decoder.decode();
+    n+=value.length;
+    if(n>48000){await reader.cancel();return null}
+    raw+=decoder.decode(value,{stream:true});
+  }
+}
+const hexBytes=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
+async function authenticate(request,db,env){
+  if (!/^[A-Za-z0-9_-]{32,256}$/.test(env.ADMIN_KEY||''))return error('Sign-in is not configured.',503);
+  return await allowed(request,env)?null:error('Incorrect username or password.',401);
+}
+
 async function api(request,env) {
   const method=request.method;
   if(!env.DB) return error('Connect a D1 database named DB, then redeploy.',503);
@@ -251,13 +324,11 @@ async function api(request,env) {
     catch(e) {if(/no such table/i.test(e.message)) return json({hero:null,items:[]}); throw e}
   }
   if(!['POST','PUT','DELETE'].includes(method)) return error('Unsupported request.',405);
-  if(!/^[A-Za-z0-9_-]{32,256}$/.test(env.ADMIN_KEY||'')) return error('Set the ADMIN_KEY secret to 32–256 random letters, numbers, dashes or underscores, then redeploy.',503);
-  if(!await allowed(request,env)) return error('Incorrect username or password.',401);
-  await env.DB.prepare(table).run();
-  if(method==='POST') return list(env.DB,true);
+  const denied=await protect(request,env);
+  if(denied)return denied;
   if(!request.headers.get('Content-Type')?.startsWith('application/json')) return error('Expected JSON.',415);
-  const raw=await request.text();
-  if(raw.length>12000) return error('Project details too long.',413);
+  const raw=await readPayload(request);
+  if(raw===null||raw.length>12000) return error('Project details too long.',413);
   let p;
   try {p=JSON.parse(raw)} catch {return error('Invalid data.')}
   if(!p || typeof p!=='object') return error('Missing project.');
@@ -303,7 +374,9 @@ async function api(request,env) {
 }
 export default {
   async fetch(request,env) {
-    if(new URL(request.url).pathname!=='/api/projects') return env.ASSETS.fetch(request);
+    const path=new URL(request.url).pathname;
+    if(/^\/admin(?:\.html|\/|$)/i.test(path))return new Response('Not found',{status:404,headers});
+    if(path!=='/api/projects')return env.ASSETS.fetch(request);
     try {return await api(request,env)}
     catch {return error('Could not access the portfolio. Check your D1 binding and try again.',503)}
   }

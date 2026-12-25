@@ -9,7 +9,13 @@ The first film, The AI Advertising Paradox, is included as a web-optimized MP4. 
 1. In Cloudflare Pages, connect this GitHub repository and choose main for production. Use no framework, leave the build command empty and set the output directory to site.
 2. Create a D1 database and bind it to the Pages project under the name DB.
 3. Generate a random key of 32 to 256 letters, digits, underscores or dashes. Store it as an encrypted Pages secret named ADMIN_KEY. Keep the value out of Git.
-4. Redeploy after configuring both settings. Open /admin and sign in with the key. The first sign-in initializes the table. Preview deployments should have separate credentials and storage.
+4. Redeploy after configuring both settings. Open /Ankush and sign in with ADMIN_USERNAME (default `ankush`) and ADMIN_KEY as the password. The first sign-in initializes the table. Preview deployments should have separate credentials and storage.
+
+## Editor security
+
+The editor uses a random in-memory session for up to 30 minutes. Sign out to revoke it. D1 limits sign-in to five attempts per address and 25 total per 15-minute window. A successful login clears the address counter. Keep D1 separate between deployments. If rotating credentials after suspected exposure, clear login_sessions in D1 too. Keep HTTPS enabled.
+
+The content security policy in site/_headers includes the SHA-256 hash of the inline portfolio script. Update that hash whenever the script changes. Test video playback and login on the deployed domain.
 
 ## Managing work
 
@@ -29,3 +35,4 @@ npx wrangler pages dev site --d1 DB
 Use the local URL printed by Wrangler. Test sign-in, add a project, refresh the homepage, then remove the test project. Check the first film on phone and desktop.
 
 Keep the repository private unless you are ready to share the source and included media. Deployment visibility is controlled separately by Cloudflare.
+

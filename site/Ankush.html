@@ -52,10 +52,25 @@ small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
 .heroLayout>div{min-width:0}
 #heroStatus{margin:10px 0 0}
 @media(max-width:750px){.heroLayout{grid-template-columns:100%;gap:8px}}
+ :root{--accent:#c6fb42;--ink:#10120f}
+body{background:#f5f5ee;color:var(--ink)}
+.brand{display:flex;gap:9px;align-items:center;text-decoration:none;color:#f5f5ee;font-size:21px;letter-spacing:-.055em;font-weight:800}
+header>div{min-height:80px;padding-block:15px}
+header a:last-child{font-size:14px;text-decoration:none;font-weight:600}
+#login{margin-top:clamp(24px,9vh,90px);border-top:5px solid var(--accent)}
+#login:before{content:"ANKUSH DEV  /  EDITOR";display:block;font:bold 12px monospace;letter-spacing:.15em;margin-bottom:20px;color:#58614e}
+#login button{width:100%;margin-top:10px}
+#heroBox summary{background:var(--ink);color:var(--accent)}
+#heroForm{padding-top:20px}
+button.primary{background:var(--accent);color:var(--ink)}
+button.primary:hover{background:#b3ec26}
+:focus-visible{outline:3px solid #758d22;outline-offset:3px}
+input,textarea,select{max-width:100%}
+@media(max-width:450px){.brand{font-size:18px}.brand svg{width:30px}header a:last-child{font-size:12px}header>div{min-height:72px}.bar h1{font-size:29px}}
 </style>
 </head>
 <body>
-<header><div><strong><span>AD</span> &nbsp; Ankush Dev</strong><a href="/" target="_blank" rel="noopener">View portfolio ↗</a></div></header>
+<header><div><a class="brand" href="/"><svg width="40" height="34" viewBox="0 0 44 34" aria-hidden="true"><path fill="var(--accent)" d="M0 30 14 4h9L9 30zm13 0L27 4h3a13 13 0 0 1 0 26h-5l4-8h1a5 5 0 0 0 2-9L23 30Z"/></svg>Ankush Dev</a><a href="/" target="_blank" rel="noopener">View portfolio ↗</a></div></header>
 <main>
 <div id="message" role="status"></div>
 <form id="login">
@@ -65,7 +80,7 @@ small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
 <label>Password<input id="key" type="password" required maxlength="256" autocomplete="current-password"></label>
 <button class="primary">Sign in →</button>
 </form>
-<div id="toolbar" class="bar" hidden><h1>Portfolio</h1><a href="/?view=desktop">Desktop view</a><button id="logout">Sign out</button></div>
+<div id="toolbar" class="bar" hidden><h1>Portfolio</h1><button id="logout">Sign out</button></div>
 <details id="heroBox" hidden>
 <summary>Hero section</summary>
 <form id="heroForm">
@@ -103,6 +118,6 @@ small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
 <section class="list"><h2 id="total">Projects</h2><div id="rows"></div></section>
 </div>
 </main>
-<script src="/admin.js?v=3"></script>
+<script src="/admin.js?v=4"></script>
 </body>
 </html>

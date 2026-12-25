@@ -33,7 +33,7 @@ el('restoreBase').onclick=()=>{
   if(current&&confirm('Discard edits and restore the original card?'))request('DELETE',{id:current.id});
 };
 const fields=['url','title','tag','poster','description','mode'];
-let key='',current=null,busy=false;
+let timer,session='',current=null,busy=false;
 function notice(text='',bad=false) {
   el('message').textContent=text;
   el('message').className=bad?'bad':'';
@@ -64,18 +64,22 @@ function draw(items) {
   }
 }
 function signOut() {
-  key='';el('heroBox').hidden=true;el('heroBox').open=false;el('login').reset();el('login').hidden=false;
+  clearTimeout(timer);
+  if(session)fetch('/api/projects',{method:'DELETE',headers:{'X-Portfolio-Session':session,'X-Sign-Out':'1'},keepalive:true,redirect:'error'}).catch(()=>{});
+  session='';el('heroBox').hidden=true;el('heroBox').open=false;el('login').reset();el('login').hidden=false;
   el('toolbar').hidden=el('panel').hidden=true;
   el('rows').replaceChildren();edit();notice();
 }
 async function request(method,payload) {
   if(busy) return;
+  const auth=method==='POST'?{'X-Portfolio-Login':btoa(Array.from(new TextEncoder().encode(JSON.stringify([el('username').value.trim(),el('key').value])),b=>String.fromCharCode(b)).join(''))}:{'X-Portfolio-Session':session};
+  if(el('setup'))auth['X-Setup-Code']=el('setup').value.trim();
   const savingHero=payload?.section==='hero';
   busy=true;
   if(savingHero){notice();el('heroStatus').textContent='Saving…'}else notice('Connecting…');
   document.querySelectorAll('button,input,textarea,select').forEach(b=>b.disabled=true);
   try {
-    const res=await fetch('/api/projects',{method,headers:{'X-Portfolio-Login':key,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+    const res=await fetch('/api/projects',{method,headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
     if(!res.headers.get('content-type')?.includes('application/json')) throw new Error('The portfolio API is missing. Deploy the complete site folder on Cloudflare Pages.');
     const data=await res.json();
     if(res.status===401) signOut();
@@ -87,6 +91,8 @@ async function request(method,payload) {
       return;
     }
     if(method==='POST'){
+      session=data.token;
+      timer=setTimeout(()=>{signOut();notice('Session expired. Sign in again.')},1800000);
       savedHero=data.hero||originalHero;
       fillHero(savedHero);el('heroBox').hidden=false;
     }
@@ -95,7 +101,7 @@ async function request(method,payload) {
   } catch(e) {if(savingHero)el('heroStatus').textContent='Could not save. Your edits are still here.';notice(e.message||'Check the connection and sign in again.',true)}
   finally {busy=false;document.querySelectorAll('button,input,textarea,select').forEach(b=>b.disabled=false)}
 }
-el('login').onsubmit=e=>{e.preventDefault();key=btoa(Array.from(new TextEncoder().encode(JSON.stringify([el('username').value.trim(),el('key').value])),b=>String.fromCharCode(b)).join(''));request('POST',{})};
+el('login').onsubmit=e=>{e.preventDefault();request('POST',{})};
 el('logout').onclick=signOut;
 el('cancel').onclick=()=>{notice();edit()};
 el('url').onchange=()=>{
@@ -118,6 +124,6 @@ el('remove').onclick=()=>{
 };
 window.addEventListener('pagehide',signOut);
 if(location.protocol==='file:') {
-  notice('Open /admin on your deployed Cloudflare Pages site to sign in.',true);
+  notice('Open /Ankush on your deployed Cloudflare Pages site to sign in.',true);
   el('login').hidden=true;
 }

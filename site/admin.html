@@ -39,7 +39,7 @@ small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
 #message.bad{background:#ffe3dc;color:#902f17}
 #remove{color:#a63525}
 .tools{justify-content:flex-start;flex-wrap:wrap}
-.bar{margin:17px 0}
+.bar{margin:17px 0;flex-wrap:wrap}.bar a{font-weight:600;color:#284421}
 @media(max-width:750px){#panel{grid-template-columns:100%}header strong{font-size:16px}main{padding-top:10px}}
 #heroBox{margin:0 0 1.4rem;border-radius:16px;background:white;border:1px solid #d7deca;overflow:hidden}
 #heroBox summary{padding:1.25rem;cursor:pointer;font-size:1.15rem;font-weight:700}
@@ -64,7 +64,7 @@ small{font-size:13px;color:#616b56;display:block;margin-top:6px;font-weight:400}
 <label>Admin key<input id="key" type="password" required maxlength="256" autocomplete="current-password"></label>
 <button class="primary">Sign in →</button>
 </form>
-<div id="toolbar" class="bar" hidden><h1>Portfolio</h1><button id="logout">Sign out</button></div>
+<div id="toolbar" class="bar" hidden><h1>Portfolio</h1><a href="/?view=desktop">Desktop view</a><button id="logout">Sign out</button></div>
 <details id="heroBox" hidden>
 <summary>Hero section</summary>
 <form id="heroForm">
